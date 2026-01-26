@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build
+.next/
+out/
+dist/
+build/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude local files (personal, not team-shared)
+.claude/*.local.*
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Misc
+*.log
+*.tsbuildinfo
