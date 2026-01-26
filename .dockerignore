@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.claude
+progress
+specs
+*.md
+.env*
+!.env.example
+coverage
+playwright-report
+test-results
