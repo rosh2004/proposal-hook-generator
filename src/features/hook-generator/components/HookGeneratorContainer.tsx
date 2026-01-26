@@ -3,6 +3,7 @@
 import { useHookGenerator } from '@/features/hook-generator/hooks/use-hook-generator'
 import { JobDescriptionForm } from '@/features/hook-generator/components/JobDescriptionForm'
 import { HookResultsList } from '@/features/hook-generator/components/HookResultsList'
+import { HookResultsSkeleton } from '@/features/hook-generator/components/HookResultsSkeleton'
 
 export function HookGeneratorContainer() {
   const {
@@ -37,7 +38,9 @@ export function HookGeneratorContainer() {
         apiError={error}
       />
 
-      {hooks && (
+      {isLoading && <HookResultsSkeleton />}
+
+      {!isLoading && hooks && (
         <HookResultsList
           jobSummary={hooks.jobSummary}
           hooksWithoutContext={hooks.hooksWithoutContext}

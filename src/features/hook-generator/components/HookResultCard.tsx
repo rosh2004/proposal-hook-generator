@@ -1,3 +1,5 @@
+'use client'
+
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -6,6 +8,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/components/ui/card'
+import { useClipboard } from '@/hooks/use-clipboard'
 import type { Hook } from '@/features/hook-generator/types/hook-generator'
 
 interface HookResultCardProps {
@@ -19,6 +22,8 @@ const HOOK_STYLE_COLORS = {
 } as const
 
 export function HookResultCard({ hook }: HookResultCardProps) {
+  const { copied, copy } = useClipboard()
+
   return (
     <Card>
       <CardHeader>
@@ -30,8 +35,8 @@ export function HookResultCard({ hook }: HookResultCardProps) {
         <p className="text-sm leading-relaxed">{hook.content}</p>
       </CardContent>
       <CardFooter className="justify-end">
-        <Button variant="outline" size="sm">
-          Copy
+        <Button variant="outline" size="sm" onClick={() => copy(hook.content)}>
+          {copied ? 'Copied!' : 'Copy'}
         </Button>
       </CardFooter>
     </Card>
