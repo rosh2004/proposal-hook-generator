@@ -111,6 +111,18 @@ See `.claude/skills/` — invoke with `/skill-name`:
 - `/implement-feature` — Run the full development pipeline for a feature
 - `/fix-bug` — Analyze, fix, test, verify
 
+## Git Rules
+
+- Use Conventional Commits: `<type>(<scope>): <description>`
+- Types: feat, fix, chore, refactor, test, docs, style, ci
+- Scopes: setup, hook-generator, api, ui, docker, favorites
+- Branch from `develop`, merge back to `develop`
+- One commit per task — squash if needed before merge
+- Never commit .env.local, secrets, or API keys
+- Never force push to main or develop
+- Always run `pnpm typecheck && pnpm lint` before committing
+- Commit message body should explain WHY, not WHAT
+
 ## Key Conventions
 
 - Feature folders: `src/features/{name}/` with api/, components/, hooks/, types/, utils/
