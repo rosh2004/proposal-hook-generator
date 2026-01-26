@@ -4,6 +4,8 @@ import { useHookGenerator } from '@/features/hook-generator/hooks/use-hook-gener
 import { JobDescriptionForm } from '@/features/hook-generator/components/JobDescriptionForm'
 import { HookResultsList } from '@/features/hook-generator/components/HookResultsList'
 import { HookResultsSkeleton } from '@/features/hook-generator/components/HookResultsSkeleton'
+import { useFavorites } from '@/features/favorites/hooks/use-favorites'
+import type { Hook } from '@/features/hook-generator/types/hook-generator'
 
 export function HookGeneratorContainer() {
   const {
@@ -19,7 +21,25 @@ export function HookGeneratorContainer() {
     reset,
   } = useHookGenerator()
 
+  const { saveHook, removeHook, isHookSaved, savedHooks } = useFavorites()
+
   const experienceLevel = form.watch('experienceLevel')
+
+  const handleSaveHook = (hook: Hook) => {
+    if (!hooks) return
+
+    const isSaved = isHookSaved(hook.content)
+    if (isSaved) {
+      // Find and remove the saved hook
+      const savedHook = savedHooks.find((h) => h.content === hook.content)
+      if (savedHook) {
+        removeHook(savedHook.id)
+      }
+    } else {
+      // Save the hook with current job summary
+      saveHook(hook, hooks.jobSummary)
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -46,6 +66,8 @@ export function HookGeneratorContainer() {
           hooksWithoutContext={hooks.hooksWithoutContext}
           hooksWithContext={hooks.hooksWithContext}
           onGenerateAgain={reset}
+          onSaveHook={handleSaveHook}
+          isHookSaved={isHookSaved}
         />
       )}
     </div>

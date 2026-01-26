@@ -7,6 +7,8 @@ interface HookResultsListProps {
   hooksWithoutContext: Hook[]
   hooksWithContext: Hook[]
   onGenerateAgain: () => void
+  onSaveHook?: (hook: Hook) => void
+  isHookSaved?: (content: string) => boolean
 }
 
 export function HookResultsList({
@@ -14,6 +16,8 @@ export function HookResultsList({
   hooksWithoutContext,
   hooksWithContext,
   onGenerateAgain,
+  onSaveHook,
+  isHookSaved,
 }: HookResultsListProps) {
   return (
     <div className="space-y-6">
@@ -25,7 +29,12 @@ export function HookResultsList({
         <h2 className="text-lg font-semibold">Hooks</h2>
         <div className="space-y-3">
           {hooksWithoutContext.map((hook, index) => (
-            <HookResultCard key={`${hook.style}-${index}`} hook={hook} />
+            <HookResultCard
+              key={`${hook.style}-${index}`}
+              hook={hook}
+              onSave={onSaveHook ? () => onSaveHook(hook) : undefined}
+              isSaved={isHookSaved ? isHookSaved(hook.content) : false}
+            />
           ))}
         </div>
       </div>
@@ -35,7 +44,12 @@ export function HookResultsList({
           <h2 className="text-lg font-semibold">Hooks with Your Context</h2>
           <div className="space-y-3">
             {hooksWithContext.map((hook, index) => (
-              <HookResultCard key={`context-${hook.style}-${index}`} hook={hook} />
+              <HookResultCard
+                key={`context-${hook.style}-${index}`}
+                hook={hook}
+                onSave={onSaveHook ? () => onSaveHook(hook) : undefined}
+                isSaved={isHookSaved ? isHookSaved(hook.content) : false}
+              />
             ))}
           </div>
         </div>

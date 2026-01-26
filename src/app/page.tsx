@@ -1,4 +1,5 @@
 import { HookGeneratorContainer } from '@/features/hook-generator/components/HookGeneratorContainer'
+import { SavedHooksList } from '@/features/favorites/components/SavedHooksList'
 
 export default function HomePage() {
   return (
@@ -15,6 +16,8 @@ export default function HomePage() {
         </header>
 
         <HookGeneratorContainer />
+
+        <SavedHooksList />
       </div>
     </main>
   )

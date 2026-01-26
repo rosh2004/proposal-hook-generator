@@ -4,18 +4,22 @@
 > This is the single source of truth for where the project stands.
 
 ## Current Phase
-NOT STARTED — Awaiting product idea from user.
+DEVELOPMENT — Building features for Upwork Proposal Hook Generator.
 
 ## What's Done
-Nothing yet.
+- Favorites feature: Users can save/favorite hooks and view them in a persistent list (localStorage)
+  - SavedHook type with id, content, style, jobSummary, savedAt
+  - useFavorites hook for localStorage management
+  - SavedHooksList component with collapsible UI, delete functionality, relative time display
+  - Updated HookResultCard with save/unsave heart button
+  - Wired up favorites in HookGeneratorContainer and page.tsx
 
 ## What's Next
-- User provides the product idea
-- Run `/plan-product` to break it into epics, features, and tasks
-- Review and approve the plan
+- Test the favorites feature in browser
+- Add additional features as needed by user
 
 ## Active Task
-None.
+Feature testing and validation.
 
 ## Blockers
 None.
