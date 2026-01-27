@@ -4,29 +4,38 @@
 > This is the single source of truth for where the project stands.
 
 ## Current Phase
-DEVELOPMENT — Building features for Upwork Proposal Hook Generator.
+ACTIVE — Post v1.0.0, iterating on features.
 
 ## What's Done
-- Favorites feature: Users can save/favorite hooks and view them in a persistent list (localStorage)
-  - SavedHook type with id, content, style, jobSummary, savedAt
-  - useFavorites hook for localStorage management
-  - SavedHooksList component with collapsible UI, delete functionality, relative time display
-  - Updated HookResultCard with save/unsave heart button
-  - Wired up favorites in HookGeneratorContainer and page.tsx
-- Test suite: Comprehensive tests for all core features
-  - Vitest + React Testing Library setup
-  - 33 tests across 3 files (all passing)
-  - Zod schema validation tests
-  - Component interaction tests
-  - Hook behavior and localStorage persistence tests
+- **Sprint 1 (MVP) — v0.1.0**: Project init, shadcn/ui, types/schemas, API route with Claude integration, frontend hooks, UI components, home page
+- **Sprint 2 (Polish + Deploy) — v0.2.0**: Copy-to-clipboard, loading skeleton, error display, favorites feature (localStorage), Docker setup
+- **Sprint 3 (Quality) — v1.0.0**: 33 tests passing (schemas, components, hooks), full pipeline green (typecheck, lint, test, build)
+- **Hook Quality Upgrade**: Replaced 3 hook styles with 6 selectable categories, added context mode radio (without/with/both), rewrote system prompts for ~220 char hooks, added iterative refinement (click-to-refine, max 3 rounds), new /api/refine-hooks endpoint, 44 tests passing
+- **CLAUDE.md Rewrite**: Removed orchestrator/agent delegation content, added codebase architecture docs, inlined coding rules, added work rules, created feature tracking system (progress/features.md + per-feature files)
 
-## What's Next
-- Test the application in browser (manual QA)
-- Add additional features as needed by user
+## Git State
+- Branch: `main`
+- Tags: v0.1.0 (MVP), v0.2.0 (Polish+Deploy), v1.0.0 (Quality)
+
+## Quality Pipeline
+- `pnpm typecheck` — PASS
+- `pnpm lint` — PASS
+- `pnpm test -- --run` — PASS (44 tests, 3 files)
+- `pnpm build` — PASS
+
+## How to Run
+1. Create `.env.local` with `ANTHROPIC_API_KEY=sk-ant-...`
+2. `pnpm dev` → http://localhost:3000
+3. Or: `docker compose up` (pass API key via env)
 
 ## Active Task
-Application ready for manual testing and deployment.
+None.
+
+## What's Next (if extending)
+- Manual QA testing with real Upwork job descriptions
+- E2E tests with Playwright
+- Rate limiting on the API route
+- Remote deployment to VPS
 
 ## Blockers
 None.
-
