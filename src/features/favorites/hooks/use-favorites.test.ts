@@ -40,9 +40,10 @@ beforeEach(() => {
 
 describe('useFavorites', () => {
   const mockHook: Hook = {
-    style: 'statement',
-    label: 'Statement Hook',
+    category: 'problem-focused',
+    label: 'Problem-Focused',
     content: 'This is a test hook',
+    hasContext: false,
   }
 
   const mockJobSummary = 'Frontend Developer Position'
@@ -72,7 +73,7 @@ describe('useFavorites', () => {
     expect(parsed).toHaveLength(1)
     expect(parsed[0]).toMatchObject({
       content: 'This is a test hook',
-      style: 'statement',
+      category: 'problem-focused',
       jobSummary: 'Frontend Developer Position',
     })
     expect(parsed[0].id).toBe('test-uuid-123')
@@ -152,8 +153,18 @@ describe('useFavorites', () => {
   it('should add new hooks at the beginning of the array', async () => {
     const { result } = renderHook(() => useFavorites())
 
-    const hook1: Hook = { style: 'statement', label: 'Hook 1', content: 'First hook' }
-    const hook2: Hook = { style: 'question', label: 'Hook 2', content: 'Second hook' }
+    const hook1: Hook = {
+      category: 'problem-focused',
+      label: 'Problem-Focused',
+      content: 'First hook',
+      hasContext: false,
+    }
+    const hook2: Hook = {
+      category: 'question-based',
+      label: 'Question-Based',
+      content: 'Second hook',
+      hasContext: false,
+    }
 
     mockUUID.mockReturnValueOnce('uuid-1')
     act(() => {

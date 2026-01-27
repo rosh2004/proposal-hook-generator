@@ -48,7 +48,7 @@ export function useFavorites(): UseFavoritesReturn {
     const newHook: SavedHook = {
       id: crypto.randomUUID(),
       content: hook.content,
-      style: hook.style,
+      category: hook.category,
       jobSummary,
       savedAt: new Date().toISOString(),
     }

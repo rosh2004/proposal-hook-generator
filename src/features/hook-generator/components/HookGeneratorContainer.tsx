@@ -19,6 +19,16 @@ export function HookGeneratorContainer() {
     error,
     validationError,
     reset,
+    categories,
+    contextMode,
+    contextWarning,
+    toggleCategory,
+    refinementRound,
+    maxRefinements,
+    selectedHookIndex,
+    isRefining,
+    refineError,
+    onSelectHook,
   } = useHookGenerator()
 
   const { saveHook, removeHook, isHookSaved, savedHooks } = useFavorites()
@@ -30,45 +40,63 @@ export function HookGeneratorContainer() {
 
     const isSaved = isHookSaved(hook.content)
     if (isSaved) {
-      // Find and remove the saved hook
       const savedHook = savedHooks.find((h) => h.content === hook.content)
       if (savedHook) {
         removeHook(savedHook.id)
       }
     } else {
-      // Save the hook with current job summary
       saveHook(hook, hooks.jobSummary)
     }
   }
 
   return (
-    <div className="space-y-8">
-      <JobDescriptionForm
-        register={form.register}
-        onSubmit={onSubmit}
-        isLoading={isLoading}
-        contextFields={contextFields}
-        onAddContext={addContextField}
-        onRemoveContext={removeContextField}
-        experienceLevel={experienceLevel}
-        onExperienceLevelChange={(value) =>
-          form.setValue('experienceLevel', value as 'beginner' | 'intermediate' | 'expert')
-        }
-        validationError={validationError}
-        apiError={error}
-      />
+    <div className="space-y-10">
+      {/* Form Section */}
+      <div className="animate-fade-in-up">
+        <JobDescriptionForm
+          register={form.register}
+          onSubmit={onSubmit}
+          isLoading={isLoading}
+          contextFields={contextFields}
+          onAddContext={addContextField}
+          onRemoveContext={removeContextField}
+          experienceLevel={experienceLevel}
+          onExperienceLevelChange={(value) =>
+            form.setValue('experienceLevel', value as 'beginner' | 'intermediate' | 'expert')
+          }
+          validationError={validationError}
+          apiError={error || refineError}
+          selectedCategories={categories}
+          onToggleCategory={toggleCategory}
+          contextMode={contextMode}
+          onContextModeChange={(value) => form.setValue('contextMode', value)}
+          contextWarning={contextWarning}
+        />
+      </div>
+
+      {/* Results Section */}
+      {isLoading && (
+        <div className="section-divider" />
+      )}
 
       {isLoading && <HookResultsSkeleton />}
 
       {!isLoading && hooks && (
-        <HookResultsList
-          jobSummary={hooks.jobSummary}
-          hooksWithoutContext={hooks.hooksWithoutContext}
-          hooksWithContext={hooks.hooksWithContext}
-          onGenerateAgain={reset}
-          onSaveHook={handleSaveHook}
-          isHookSaved={isHookSaved}
-        />
+        <>
+          <div className="section-divider" />
+          <HookResultsList
+            jobSummary={hooks.jobSummary}
+            hooks={hooks.hooks}
+            onGenerateAgain={reset}
+            onSaveHook={handleSaveHook}
+            isHookSaved={isHookSaved}
+            onSelectHook={onSelectHook}
+            selectedHookIndex={selectedHookIndex}
+            refinementRound={refinementRound}
+            maxRefinements={maxRefinements}
+            isRefining={isRefining}
+          />
+        </>
       )}
     </div>
   )
