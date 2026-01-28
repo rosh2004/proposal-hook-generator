@@ -10,91 +10,90 @@ import type { Hook } from '@/features/hook-generator/types/hook-generator'
 export function HookGeneratorContainer() {
   const {
     form,
-    contextFields,
-    addContextField,
-    removeContextField,
     onSubmit,
-    hooks,
-    isLoading,
-    error,
-    validationError,
-    reset,
-    categories,
-    contextMode,
-    contextWarning,
-    toggleCategory,
-    refinementRound,
-    maxRefinements,
-    selectedHookIndex,
+    phase,
+    jobSummary,
+    initialHooks,
+    keptHook,
+    alternativeHook,
+    onSelectInitial,
+    onSwap,
+    onRegenerate,
+    onStartOver,
+    isGenerating,
     isRefining,
-    refineError,
-    onSelectHook,
+    generateError,
+    validationError,
   } = useHookGenerator()
 
-  const { saveHook, removeHook, isHookSaved, savedHooks } = useFavorites()
+  const { saveHook, removeHook, isHookSaved: isContentSaved, savedHooks } = useFavorites()
 
-  const experienceLevel = form.watch('experienceLevel')
+  const charCount = form.watch('jobDescription')?.length ?? 0
 
   const handleSaveHook = (hook: Hook) => {
-    if (!hooks) return
+    if (phase === 'form') return
 
-    const isSaved = isHookSaved(hook.content)
+    const isSaved = isContentSaved(hook.content)
     if (isSaved) {
       const savedHook = savedHooks.find((h) => h.content === hook.content)
       if (savedHook) {
         removeHook(savedHook.id)
       }
     } else {
-      saveHook(hook, hooks.jobSummary)
+      saveHook(hook, jobSummary)
     }
+  }
+
+  const isHookSaved = (hook: Hook): boolean => isContentSaved(hook.content)
+
+  // Stub for onDone - TODO: implement later
+  const handleDone = () => {
+    // Placeholder - will be implemented when we add "done" functionality
+    console.log('Done with hook selection')
   }
 
   return (
     <div className="space-y-10">
       {/* Form Section */}
-      <div className="animate-fade-in-up">
-        <JobDescriptionForm
-          register={form.register}
-          onSubmit={onSubmit}
-          isLoading={isLoading}
-          contextFields={contextFields}
-          onAddContext={addContextField}
-          onRemoveContext={removeContextField}
-          experienceLevel={experienceLevel}
-          onExperienceLevelChange={(value) =>
-            form.setValue('experienceLevel', value as 'beginner' | 'intermediate' | 'expert')
-          }
-          validationError={validationError}
-          apiError={error || refineError}
-          selectedCategories={categories}
-          onToggleCategory={toggleCategory}
-          contextMode={contextMode}
-          onContextModeChange={(value) => form.setValue('contextMode', value)}
-          contextWarning={contextWarning}
-        />
-      </div>
-
-      {/* Results Section */}
-      {isLoading && (
-        <div className="section-divider" />
+      {phase === 'form' && (
+        <div className="animate-fade-in-up">
+          <JobDescriptionForm
+            register={form.register}
+            onSubmit={onSubmit}
+            isLoading={isGenerating}
+            validationError={validationError}
+            apiError={generateError}
+            charCount={charCount}
+          />
+        </div>
       )}
 
-      {isLoading && <HookResultsSkeleton />}
+      {/* Loading State */}
+      {isGenerating && (
+        <>
+          <div className="section-divider" />
+          <HookResultsSkeleton />
+        </>
+      )}
 
-      {!isLoading && hooks && (
+      {/* Results Section */}
+      {(phase === 'initial' || phase === 'comparing') && (
         <>
           <div className="section-divider" />
           <HookResultsList
-            jobSummary={hooks.jobSummary}
-            hooks={hooks.hooks}
-            onGenerateAgain={reset}
+            phase={phase}
+            jobSummary={jobSummary}
+            initialHooks={initialHooks}
+            onSelectInitial={onSelectInitial}
+            keptHook={keptHook}
+            alternativeHook={alternativeHook}
+            onSwap={onSwap}
+            onRegenerate={onRegenerate}
+            onDone={handleDone}
+            isRegenerating={isRefining}
             onSaveHook={handleSaveHook}
             isHookSaved={isHookSaved}
-            onSelectHook={onSelectHook}
-            selectedHookIndex={selectedHookIndex}
-            refinementRound={refinementRound}
-            maxRefinements={maxRefinements}
-            isRefining={isRefining}
+            onStartOver={onStartOver}
           />
         </>
       )}

@@ -1,42 +1,45 @@
+'use client'
+
 import { Button } from '@/components/ui/button'
 import { HookResultCard } from '@/features/hook-generator/components/HookResultCard'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, ArrowRight } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Hook } from '@/features/hook-generator/types/hook-generator'
 
 interface HookResultsListProps {
+  phase: 'initial' | 'comparing'
   jobSummary: string
-  hooks: Hook[]
-  onGenerateAgain: () => void
-  onSaveHook?: (hook: Hook) => void
-  isHookSaved?: (content: string) => boolean
-  onSelectHook?: (index: number) => void
-  selectedHookIndex?: number | null
-  refinementRound?: number
-  maxRefinements?: number
-  isRefining?: boolean
+  // Initial phase
+  initialHooks: Hook[] | null
+  onSelectInitial: (index: number) => void
+  // Comparing phase
+  keptHook: Hook | null
+  alternativeHook: Hook | null
+  onSwap: () => void
+  onRegenerate: () => void
+  onDone: () => void
+  isRegenerating: boolean
+  // Common
+  onSaveHook: (hook: Hook) => void
+  isHookSaved: (hook: Hook) => boolean
+  onStartOver: () => void
 }
 
 export function HookResultsList({
+  phase,
   jobSummary,
-  hooks,
-  onGenerateAgain,
+  initialHooks,
+  onSelectInitial,
+  keptHook,
+  alternativeHook,
+  onSwap,
+  onRegenerate,
+  onDone,
+  isRegenerating,
   onSaveHook,
   isHookSaved,
-  onSelectHook,
-  selectedHookIndex = null,
-  refinementRound = 0,
-  maxRefinements = 3,
-  isRefining = false,
+  onStartOver,
 }: HookResultsListProps) {
-  const canRefine = refinementRound < maxRefinements && !isRefining
-
-  const withoutContext = hooks.filter((h) => !h.hasContext)
-  const withContext = hooks.filter((h) => h.hasContext)
-  const hasBothGroups = withoutContext.length > 0 && withContext.length > 0
-
-  // Map filtered arrays back to flat-array indices for onSelectHook
-  const getGlobalIndex = (hook: Hook): number => hooks.indexOf(hook)
-
   return (
     <div className="animate-fade-in space-y-8">
       {/* Job Summary */}
@@ -49,107 +52,138 @@ export function HookResultsList({
         </p>
       </div>
 
-      {/* Refinement Info */}
-      {onSelectHook && refinementRound === 0 && (
-        <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5 text-center">
-          <p className="text-xs text-primary">
-            Click a hook to keep it and regenerate the others (up to {maxRefinements} times)
-          </p>
-        </div>
-      )}
-
-      {refinementRound > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-border/40 bg-card/50 px-4 py-2.5">
-          <p className="text-xs text-muted-foreground">
-            Refinement {refinementRound}/{maxRefinements}
-          </p>
-          {canRefine ? (
-            <p className="text-xs text-primary">
-              Click a hook to refine &mdash; {maxRefinements - refinementRound} left
-            </p>
-          ) : refinementRound >= maxRefinements ? (
-            <p className="text-xs text-muted-foreground">
-              Max refinements reached. Copy or save your favorite.
-            </p>
-          ) : null}
-        </div>
-      )}
-
-      {/* Hooks Without Context */}
-      {withoutContext.length > 0 && (
+      {/* Initial Phase: Choose Your Hook */}
+      {phase === 'initial' && initialHooks && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <h2 className="font-display text-xl font-medium tracking-tight">
-              {hasBothGroups ? 'Without Context' : 'Your Hooks'}
+          <div className="flex flex-col items-center gap-2">
+            <h2 className="font-display text-2xl font-medium tracking-tight">
+              Choose Your Hook
             </h2>
-            <div className="section-divider flex-1" />
+            <p className="text-sm text-muted-foreground">
+              Click a hook to keep it
+            </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-3">
-            {withoutContext.map((hook, index) => {
-              const globalIdx = getGlobalIndex(hook)
-              return (
-                <div
-                  key={`${hook.category}-${index}-${refinementRound}`}
-                  className={`animate-fade-in-up stagger-${index + 1}`}
-                >
-                  <HookResultCard
-                    hook={hook}
-                    onSave={onSaveHook ? () => onSaveHook(hook) : undefined}
-                    isSaved={isHookSaved ? isHookSaved(hook.content) : false}
-                    onClick={onSelectHook ? () => onSelectHook(globalIdx) : undefined}
-                    isSelected={selectedHookIndex === globalIdx}
-                    isRefining={isRefining}
-                    isClickable={canRefine && !isRefining}
-                  />
-                </div>
-              )
-            })}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {initialHooks.map((hook, index) => (
+              <div
+                key={`initial-${hook.category}-${index}`}
+                className={`animate-fade-in-up stagger-${Math.min(index + 1, 3)}`}
+              >
+                <HookResultCard
+                  hook={hook}
+                  onSave={() => onSaveHook(hook)}
+                  isSaved={isHookSaved(hook)}
+                  onClick={() => onSelectInitial(index)}
+                  isSelected={false}
+                  isRefining={false}
+                  isClickable={true}
+                />
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* Hooks With Context */}
-      {withContext.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <h2 className="font-display text-xl font-medium tracking-tight">
-              {hasBothGroups ? 'With Your Context' : 'Your Hooks'}
-            </h2>
-            <div className="section-divider flex-1" />
+      {/* Comparing Phase: Your Choice vs Alternative */}
+      {phase === 'comparing' && keptHook && (
+        <div className="space-y-6">
+          {/* Your Choice Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-xl font-medium tracking-tight">
+                Your Choice
+              </h2>
+              <div className="section-divider flex-1" />
+            </div>
+            <div className="animate-fade-in-up">
+              <HookResultCard
+                hook={keptHook}
+                onSave={() => onSaveHook(keptHook)}
+                isSaved={isHookSaved(keptHook)}
+                isSelected={true}
+                isRefining={false}
+                isClickable={false}
+              />
+            </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-3">
-            {withContext.map((hook, index) => {
-              const globalIdx = getGlobalIndex(hook)
-              return (
-                <div
-                  key={`context-${hook.category}-${index}-${refinementRound}`}
-                  className={`animate-fade-in-up stagger-${index + (hasBothGroups ? withoutContext.length + 1 : 1)}`}
-                >
-                  <HookResultCard
-                    hook={hook}
-                    onSave={onSaveHook ? () => onSaveHook(hook) : undefined}
-                    isSaved={isHookSaved ? isHookSaved(hook.content) : false}
-                    onClick={onSelectHook ? () => onSelectHook(globalIdx) : undefined}
-                    isSelected={selectedHookIndex === globalIdx}
-                    isRefining={isRefining}
-                    isClickable={canRefine && !isRefining}
-                  />
+
+          {/* Visual Divider with "vs." */}
+          <div className="flex items-center justify-center py-2">
+            <div className="flex items-center gap-4">
+              <div className="h-px w-12 bg-border" />
+              <span className="text-sm font-medium text-muted-foreground">
+                vs.
+              </span>
+              <div className="h-px w-12 bg-border" />
+            </div>
+          </div>
+
+          {/* Alternative Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-xl font-medium tracking-tight">
+                Alternative
+              </h2>
+              <div className="section-divider flex-1" />
+            </div>
+            {isRegenerating ? (
+              <div className="animate-fade-in-up">
+                <div className="rounded-xl border border-border/40 bg-card p-6 space-y-3">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-4/5" />
                 </div>
-              )
-            })}
+              </div>
+            ) : alternativeHook ? (
+              <div className="animate-fade-in-up">
+                <HookResultCard
+                  hook={alternativeHook}
+                  onSave={() => onSaveHook(alternativeHook)}
+                  isSaved={isHookSaved(alternativeHook)}
+                  onClick={onSwap}
+                  isSelected={false}
+                  isRefining={false}
+                  isClickable={true}
+                />
+                <p className="mt-2 text-center text-xs text-muted-foreground">
+                  Click to swap with your choice
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+            <Button
+              variant="default"
+              onClick={onDone}
+              className="gap-2 rounded-xl px-8 w-full sm:w-auto"
+            >
+              Use This Hook
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onRegenerate}
+              disabled={isRegenerating}
+              className="gap-2 rounded-xl border-border/60 px-8 w-full sm:w-auto"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRegenerating ? 'animate-spin' : ''}`} />
+              Try Another
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Generate Again */}
+      {/* Start Over Button */}
       <div className="flex justify-center pt-2">
         <Button
-          variant="outline"
-          onClick={onGenerateAgain}
-          className="gap-2 rounded-xl border-border/60 px-6"
+          variant="ghost"
+          onClick={onStartOver}
+          className="gap-2 text-muted-foreground hover:text-foreground"
         >
           <RefreshCw className="h-4 w-4" />
-          Generate Again
+          Start Fresh
         </Button>
       </div>
     </div>

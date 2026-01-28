@@ -5,41 +5,25 @@ import {
   refineHooksRequestSchema,
   HOOK_CATEGORY_LABELS,
   type RefineHooksRequest,
-  type HookCategory,
 } from '@/features/hook-generator/types/hook-generator'
 
-function buildRefinementPrompt(
-  seedHook: RefineHooksRequest['seedHook'],
-  variationCategories: HookCategory[],
-  variationCount: number
-): string {
-  const categoryInstructions = variationCategories
-    .slice(0, variationCount)
-    .map((cat, i) => `${i + 1}. ${HOOK_CATEGORY_LABELS[cat]}`)
-    .join('\n')
+function buildRefinementPrompt(keptHook: RefineHooksRequest['keptHook']): string {
+  return `You generate Upwork proposal opening hooks. The user has kept a hook they like and wants ONE similar alternative.
 
-  const contextInstruction = seedHook.hasContext
-    ? 'These hooks CAN reference freelancer experience (context was provided).'
-    : 'These hooks must NOT reference personal experience (no context mode).'
+Hook the user kept:
+"${keptHook.content}"
+Category: ${HOOK_CATEGORY_LABELS[keptHook.category]}
 
-  return `You refine Upwork proposal opening hooks. The user selected a hook they like and wants similar-but-different variations.
+Generate exactly 1 NEW hook that is SIMILAR in tone, energy, and approach to the kept hook above, but with fresh wording and slight variation.
 
-Selected hook:
----
-"${seedHook.content}"
----
-
-Generate exactly ${variationCount} NEW variations inspired by that hook. The variations should:
-- Keep a similar tone, energy, and angle
-- Be genuinely different — not just rephrased versions of the same words
+The new hook should:
+- Match the style and feel of the kept hook
+- Be genuinely different — not just a rephrased version
+- Use the same category: ${HOOK_CATEGORY_LABELS[keptHook.category]}
 - Target the same job posting
-- ${contextInstruction}
-
-Categories for variations:
-${categoryInstructions}
 
 RULES:
-- Each hook MUST be 200-240 characters. Upwork preview cutoff. Fill the space.
+- The hook MUST be 200-240 characters. Upwork preview cutoff. Fill the space.
 - Reference SPECIFIC details from the job posting
 - Not overconfident. Grounded and human-friendly.
 - To the point. No filler, no greetings, no sign-offs.
@@ -49,22 +33,13 @@ RULES:
 Return ONLY valid JSON:
 {
   "variations": [
-${variationCategories.slice(0, variationCount).map((cat) => `    { "category": "${cat}", "label": "${HOOK_CATEGORY_LABELS[cat]}", "content": "...", "hasContext": ${seedHook.hasContext} }`).join(',\n')}
+    { "category": "${keptHook.category}", "label": "${HOOK_CATEGORY_LABELS[keptHook.category]}", "content": "..." }
   ]
 }`
 }
 
-function buildUserMessage(request: RefineHooksRequest): string {
-  const { jobDescription, experienceLevel, contextStatements } = request
-  const validContextStatements = contextStatements.filter((s) => s.trim().length > 0)
-
-  let message = `Here is the Upwork job posting:\n---\n${jobDescription}\n---\n\nFreelancer experience level: ${experienceLevel}\n`
-
-  if (validContextStatements.length > 0) {
-    message += `\nFreelancer context:\n${validContextStatements.map((s) => `- ${s}`).join('\n')}`
-  }
-
-  return message
+function buildUserMessage(jobDescription: string): string {
+  return `Here is the Upwork job posting:\n---\n${jobDescription}\n---`
 }
 
 interface ClaudeRefineResponse {
@@ -72,7 +47,6 @@ interface ClaudeRefineResponse {
     category: string
     label: string
     content: string
-    hasContext: boolean
   }>
 }
 
@@ -115,10 +89,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-    const { seedHook, variationCategories, variationCount } = validatedRequest
+    const { jobDescription, keptHook } = validatedRequest
 
-    const systemPrompt = buildRefinementPrompt(seedHook, variationCategories, variationCount)
-    const userMessage = buildUserMessage(validatedRequest)
+    const systemPrompt = buildRefinementPrompt(keptHook)
+    const userMessage = buildUserMessage(jobDescription)
 
     let parsedResponse: ClaudeRefineResponse
     try {
@@ -163,7 +137,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    if (!Array.isArray(parsedResponse.variations)) {
+    if (!Array.isArray(parsedResponse.variations) || parsedResponse.variations.length === 0) {
       return NextResponse.json(
         {
           error: {
@@ -177,7 +151,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     return NextResponse.json({
       data: {
-        variations: parsedResponse.variations.slice(0, variationCount),
+        variations: parsedResponse.variations.slice(0, 1),
       },
     })
   } catch (error) {

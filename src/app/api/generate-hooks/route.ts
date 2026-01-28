@@ -3,13 +3,25 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import {
   generateHooksRequestSchema,
+  HOOK_CATEGORIES,
   HOOK_CATEGORY_LABELS,
   type GenerateHooksRequest,
   type Hook,
   type HookCategory,
 } from '@/features/hook-generator/types/hook-generator'
 
-function buildWithoutContextPrompt(categories: HookCategory[], count: number): string {
+/**
+ * Randomly selects 3 unique categories from all available categories
+ */
+function selectRandomCategories(): HookCategory[] {
+  const shuffled = [...HOOK_CATEGORIES].sort(() => Math.random() - 0.5)
+  return shuffled.slice(0, 3)
+}
+
+/**
+ * Builds the system prompt for Claude with the selected categories
+ */
+function buildSystemPrompt(categories: HookCategory[]): string {
   const categoryList = categories
     .map((cat, i) => {
       const descriptions: Record<HookCategory, string> = {
@@ -21,10 +33,18 @@ function buildWithoutContextPrompt(categories: HookCategory[], count: number): s
           'Result-Focused — Hint at the concrete outcome. What will the client get? Be specific, not vague.',
         'question-based':
           'Question-Based — Ask a sharp, specific question that shows you deeply understand their problem.',
-        'observation':
+        observation:
           'Observation — Make an insightful observation about their project or situation that proves careful thought.',
-        'direct':
+        direct:
           'Direct — Get straight to the point. No preamble, no fluff. Say what matters in as few words as possible.',
+        credibility:
+          'Credibility — Lead with relevant experience or credentials that directly relate to their needs.',
+        empathy:
+          "Empathy — Show understanding of the client's situation, frustrations, or goals before offering solutions.",
+        urgency:
+          'Urgency — Acknowledge time-sensitivity or deadline pressure. Show you understand their timeline matters.',
+        curiosity:
+          'Curiosity — Express genuine interest in specific project details. Ask or wonder about something concrete.',
       }
       return `${i + 1}. ${descriptions[cat]}`
     })
@@ -34,7 +54,7 @@ function buildWithoutContextPrompt(categories: HookCategory[], count: number): s
 
 TONE: Match the job. Corporate = polished. Startup = energetic. Creative = personality. Technical = precise. Read the posting and adapt.
 
-TASK: Generate exactly ${count} hooks WITHOUT freelancer context. Do NOT claim personal experience. No "I have X years" or "I've built Y". Focus on the problem, the approach, or an observation.
+TASK: Generate exactly 3 hooks. Do NOT claim personal experience. No "I have X years" or "I've built Y". Focus on the problem, the approach, or an observation.
 
 Categories to use:
 ${categoryList}
@@ -52,78 +72,22 @@ RULES:
 - First person, conversational tone
 - 1-2 sentences max
 
-Return ONLY valid JSON:
+CRITICAL: You MUST return ONLY valid JSON, nothing else. No explanations, no apologies, no preamble.
 {
   "jobSummary": "One sentence summarizing what the job is about",
   "hooks": [
-${categories.slice(0, count).map((cat) => `    { "category": "${cat}", "label": "${HOOK_CATEGORY_LABELS[cat]}", "content": "...", "hasContext": false }`).join(',\n')}
+${categories.map((cat) => `    { "category": "${cat}", "label": "${HOOK_CATEGORY_LABELS[cat]}", "content": "..." }`).join(',\n')}
   ]
-}`
 }
 
-function buildWithContextPrompt(categories: HookCategory[], count: number): string {
-  const categoryList = categories
-    .map((cat, i) => {
-      const descriptions: Record<HookCategory, string> = {
-        'problem-focused':
-          "Problem-Focused — Name their pain point while weaving in your relevant experience naturally.",
-        'approach-focused':
-          "Approach-Focused — Show how you'd tackle it, grounded in what you've actually done.",
-        'result-focused':
-          'Result-Focused — Hint at the outcome, backed by your real track record.',
-        'question-based':
-          'Question-Based — Ask a sharp question that reveals domain expertise from your background.',
-        'observation':
-          'Observation — Make an insightful observation rooted in your real experience.',
-        'direct':
-          'Direct — Get to the point with confidence backed by your context.',
-      }
-      return `${i + 1}. ${descriptions[cat]}`
-    })
-    .join('\n')
-
-  return `You write Upwork proposal opening hooks — the first 1-2 sentences a client sees before "read more".
-
-TONE: Match the job. Corporate = polished. Startup = energetic. Creative = personality. Technical = precise.
-
-TASK: Generate exactly ${count} hooks WITH freelancer context. You'll receive their experience level and context statements. Use them to make grounded, specific claims. "I" statements are fine when backed by the provided context.
-
-Categories to use:
-${categoryList}
-
-RULES:
-- Each hook MUST be 200-240 characters. This is the Upwork preview cutoff. Fill the space — don't write 100 chars, don't exceed 250.
-- Each hook MUST reference SPECIFIC details from the job posting
-- Incorporate context naturally — don't just staple credentials onto a generic hook
-- Be precise about THEIR problem — not generic enough to fit any job
-- Not overconfident. Confident but grounded. You've done the work, you don't need to oversell.
-- To the point — every word earns its place
-- Sound like a real person, not a template
-- NEVER use: "I'd love to help", "I'm excited", "I noticed your posting", "Dear", "Hi there"
-- NEVER include greetings, pleasantries, sign-offs, or calls-to-action
-- First person, conversational tone
-- 1-2 sentences max
-
-Return ONLY valid JSON:
-{
-  "jobSummary": "One sentence summarizing what the job is about",
-  "hooks": [
-${categories.slice(0, count).map((cat) => `    { "category": "${cat}", "label": "${HOOK_CATEGORY_LABELS[cat]}", "content": "...", "hasContext": true }`).join(',\n')}
-  ]
-}`
+If the job description is unclear or unusual, still generate your best attempt. Never refuse — always return valid JSON.`
 }
 
-function buildUserMessage(request: GenerateHooksRequest): string {
-  const { jobDescription, experienceLevel, contextStatements } = request
-  const validContextStatements = contextStatements.filter((s) => s.trim().length > 0)
-
-  let message = `Here is the Upwork job posting:\n---\n${jobDescription}\n---\n\nFreelancer experience level: ${experienceLevel}\n`
-
-  if (validContextStatements.length > 0) {
-    message += `\nFreelancer context:\n${validContextStatements.map((s) => `- ${s}`).join('\n')}`
-  }
-
-  return message
+/**
+ * Builds the user message with the job description
+ */
+function buildUserMessage(jobDescription: string): string {
+  return `Here is the Upwork job posting:\n---\n${jobDescription}\n---`
 }
 
 interface ClaudeHooksResponse {
@@ -132,10 +96,12 @@ interface ClaudeHooksResponse {
     category: string
     label: string
     content: string
-    hasContext: boolean
   }>
 }
 
+/**
+ * Calls Claude API to generate hooks
+ */
 async function callClaude(
   anthropic: Anthropic,
   systemPrompt: string,
@@ -154,13 +120,27 @@ async function callClaude(
     throw new Error('Invalid response format from AI service')
   }
 
-  let jsonText = textContent.text
+  let jsonText = textContent.text.trim()
   const jsonMatch = jsonText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/)
   if (jsonMatch) {
-    jsonText = jsonMatch[1]
+    jsonText = jsonMatch[1].trim()
   }
 
-  const parsed = JSON.parse(jsonText) as ClaudeHooksResponse
+  // Check if response looks like JSON before parsing
+  if (!jsonText.startsWith('{')) {
+    console.error('Claude returned non-JSON response:', jsonText.slice(0, 200))
+    throw new Error(
+      `AI did not return valid JSON. Response started with: "${jsonText.slice(0, 50)}..."`
+    )
+  }
+
+  let parsed: ClaudeHooksResponse
+  try {
+    parsed = JSON.parse(jsonText) as ClaudeHooksResponse
+  } catch (parseError) {
+    console.error('JSON parse error. Raw response:', jsonText.slice(0, 500))
+    throw new Error('AI response was not valid JSON')
+  }
 
   if (!parsed.jobSummary || !Array.isArray(parsed.hooks)) {
     throw new Error('Invalid AI response structure')
@@ -208,68 +188,44 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-    const userMessage = buildUserMessage(validatedRequest)
-    const { contextMode, categories } = validatedRequest
 
-    let allHooks: Hook[] = []
-    let jobSummary = ''
+    // Auto-select 3 random categories for variety
+    const selectedCategories = selectRandomCategories()
+    const systemPrompt = buildSystemPrompt(selectedCategories)
+    const userMessage = buildUserMessage(validatedRequest.jobDescription)
+
+    let result: ClaudeHooksResponse
 
     try {
-      if (contextMode === 'both') {
-        // Two parallel calls: 2 without-context + 2 with-context
-        const [withoutRes, withRes] = await Promise.all([
-          callClaude(
-            anthropic,
-            buildWithoutContextPrompt(categories, 2),
-            userMessage
-          ),
-          callClaude(
-            anthropic,
-            buildWithContextPrompt(categories, 2),
-            userMessage
-          ),
-        ])
-
-        jobSummary = withoutRes.jobSummary
-        allHooks = [
-          ...withoutRes.hooks.slice(0, 2).map((h) => ({ ...h, hasContext: false }) as Hook),
-          ...withRes.hooks.slice(0, 2).map((h) => ({ ...h, hasContext: true }) as Hook),
-        ]
-      } else if (contextMode === 'with') {
-        const res = await callClaude(
-          anthropic,
-          buildWithContextPrompt(categories, 3),
-          userMessage
-        )
-        jobSummary = res.jobSummary
-        allHooks = res.hooks.slice(0, 3).map((h) => ({ ...h, hasContext: true }) as Hook)
-      } else {
-        // 'without' (default)
-        const res = await callClaude(
-          anthropic,
-          buildWithoutContextPrompt(categories, 3),
-          userMessage
-        )
-        jobSummary = res.jobSummary
-        allHooks = res.hooks.slice(0, 3).map((h) => ({ ...h, hasContext: false }) as Hook)
-      }
+      result = await callClaude(anthropic, systemPrompt, userMessage)
     } catch (error) {
-      console.error('Anthropic API error:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      console.error('Anthropic API error:', errorMessage)
       return NextResponse.json(
         {
           error: {
             code: 'EXTERNAL_SERVICE_ERROR',
-            message: 'Failed to generate hooks. Please try again.',
+            message:
+              errorMessage.includes('AI did not return') || errorMessage.includes('not valid JSON')
+                ? 'The AI returned an unexpected response. Try rephrasing or simplifying the job description.'
+                : 'Failed to generate hooks. Please try again.',
           },
         },
         { status: 502 }
       )
     }
 
+    // Map response to Hook type (no hasContext field)
+    const hooks: Hook[] = result.hooks.slice(0, 3).map((h) => ({
+      category: h.category as HookCategory,
+      label: h.label,
+      content: h.content,
+    }))
+
     return NextResponse.json({
       data: {
-        jobSummary,
-        hooks: allHooks,
+        jobSummary: result.jobSummary,
+        hooks,
       },
     })
   } catch (error) {

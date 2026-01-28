@@ -17,64 +17,24 @@ describe('HookResultCard', () => {
     category: 'problem-focused',
     label: 'Problem-Focused',
     content: 'This is a problem-focused hook content',
-    hasContext: false,
   }
 
   const mockQuestionHook: Hook = {
     category: 'question-based',
     label: 'Question-Based',
     content: 'This is a question-based hook content?',
-    hasContext: false,
   }
 
   const mockDirectHook: Hook = {
     category: 'direct',
     label: 'Direct',
     content: 'This is a direct hook content',
-    hasContext: false,
-  }
-
-  const mockContextHook: Hook = {
-    category: 'approach-focused',
-    label: 'Approach-Focused',
-    content: 'A hook with context',
-    hasContext: true,
   }
 
   it('should render hook content text', () => {
     render(<HookResultCard hook={mockProblemHook} />)
 
     expect(screen.getByText('This is a problem-focused hook content')).toBeInTheDocument()
-  })
-
-  it('should render the correct category badge for problem-focused', () => {
-    render(<HookResultCard hook={mockProblemHook} />)
-
-    expect(screen.getByText('Problem-Focused')).toBeInTheDocument()
-  })
-
-  it('should render the correct category badge for question-based', () => {
-    render(<HookResultCard hook={mockQuestionHook} />)
-
-    expect(screen.getByText('Question-Based')).toBeInTheDocument()
-  })
-
-  it('should render the correct category badge for direct', () => {
-    render(<HookResultCard hook={mockDirectHook} />)
-
-    expect(screen.getByText('Direct')).toBeInTheDocument()
-  })
-
-  it('should show "With Context" badge when hasContext is true', () => {
-    render(<HookResultCard hook={mockContextHook} />)
-
-    expect(screen.getByText('With Context')).toBeInTheDocument()
-  })
-
-  it('should not show "With Context" badge when hasContext is false', () => {
-    render(<HookResultCard hook={mockProblemHook} />)
-
-    expect(screen.queryByText('With Context')).not.toBeInTheDocument()
   })
 
   it('should have a copy button', () => {
@@ -118,25 +78,26 @@ describe('HookResultCard', () => {
     expect(unsaveButton).toBeInTheDocument()
   })
 
-  it('should show correct badge color for problem-focused category', () => {
+  it('should have correct accent border class for problem-focused category', () => {
     const { container } = render(<HookResultCard hook={mockProblemHook} />)
 
-    const badge = container.querySelector('.bg-rose-50')
-    expect(badge).toBeInTheDocument()
+    // Check for hook accent class on the card (uses shortened name)
+    const card = container.querySelector('.hook-accent-problem')
+    expect(card).toBeInTheDocument()
   })
 
-  it('should show correct badge color for question-based category', () => {
+  it('should have correct accent border class for question-based category', () => {
     const { container } = render(<HookResultCard hook={mockQuestionHook} />)
 
-    const badge = container.querySelector('.bg-violet-50')
-    expect(badge).toBeInTheDocument()
+    const card = container.querySelector('.hook-accent-question')
+    expect(card).toBeInTheDocument()
   })
 
-  it('should show correct badge color for direct category', () => {
+  it('should have correct accent border class for direct category', () => {
     const { container } = render(<HookResultCard hook={mockDirectHook} />)
 
-    const badge = container.querySelector('.bg-slate-50')
-    expect(badge).toBeInTheDocument()
+    const card = container.querySelector('.hook-accent-direct')
+    expect(card).toBeInTheDocument()
   })
 
   it('should call onClick when card is clickable and clicked', async () => {
@@ -184,5 +145,12 @@ describe('HookResultCard', () => {
     )
 
     expect(screen.getByText('Selected')).toBeInTheDocument()
+  })
+
+  it('should not show category badges (badges were removed)', () => {
+    render(<HookResultCard hook={mockProblemHook} />)
+
+    // Category badges were removed - verify they don't appear
+    expect(screen.queryByText('Problem-Focused')).not.toBeInTheDocument()
   })
 })

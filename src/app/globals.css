@@ -137,7 +137,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   Hook card accent borders (left) — 6 categories
+   Hook card accent borders (left) — 10 categories
    ═══════════════════════════════════════════════════════ */
 
 .hook-accent-problem {
@@ -162,6 +162,22 @@
 
 .hook-accent-direct {
   border-left: 3px solid hsl(215 15% 55%);
+}
+
+.hook-accent-credibility {
+  border-left: 3px solid hsl(180 60% 45%);
+}
+
+.hook-accent-empathy {
+  border-left: 3px solid hsl(320 65% 55%);
+}
+
+.hook-accent-urgency {
+  border-left: 3px solid hsl(25 90% 55%);
+}
+
+.hook-accent-curiosity {
+  border-left: 3px solid hsl(280 55% 60%);
 }
 
 /* ═══════════════════════════════════════════════════════

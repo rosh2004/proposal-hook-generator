@@ -43,8 +43,7 @@ describe('useFavorites', () => {
     category: 'problem-focused',
     label: 'Problem-Focused',
     content: 'This is a test hook',
-    hasContext: false,
-  }
+      }
 
   const mockJobSummary = 'Frontend Developer Position'
 
@@ -157,14 +156,12 @@ describe('useFavorites', () => {
       category: 'problem-focused',
       label: 'Problem-Focused',
       content: 'First hook',
-      hasContext: false,
-    }
+          }
     const hook2: Hook = {
       category: 'question-based',
       label: 'Question-Based',
       content: 'Second hook',
-      hasContext: false,
-    }
+          }
 
     mockUUID.mockReturnValueOnce('uuid-1')
     act(() => {
