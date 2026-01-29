@@ -51,7 +51,7 @@ export function HookResultCard({
   return (
     <Card
       className={cn(
-        `card-hover quote-mark ${HOOK_ACCENT_CLASS[hook.category]} overflow-hidden`,
+        `card-hover quote-mark ${HOOK_ACCENT_CLASS[hook.category]} overflow-hidden min-h-[180px] flex flex-col`,
         isClickable && 'cursor-pointer',
         isSelected && 'card-selected',
         showSkeleton && 'opacity-50'
@@ -70,7 +70,7 @@ export function HookResultCard({
           : undefined
       }
     >
-      <CardContent className="pt-6 pb-4">
+      <CardContent className="flex-1 pt-6 pb-4">
         {showSkeleton ? (
           <div className="space-y-2">
             <Skeleton className="h-4 w-full" />

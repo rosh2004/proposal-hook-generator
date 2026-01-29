@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { HookResultCard } from '@/features/hook-generator/components/HookResultCard'
+import { HookHistoryRow } from '@/features/hook-generator/components/HookHistoryRow'
 import { RefreshCw, ArrowRight } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Hook } from '@/features/hook-generator/types/hook-generator'
@@ -19,6 +20,9 @@ interface HookResultsListProps {
   onRegenerate: () => void
   onDone: () => void
   isRegenerating: boolean
+  // History
+  history: Hook[]
+  onRemoveFromHistory: (index: number) => void
   // Common
   onSaveHook: (hook: Hook) => void
   isHookSaved: (hook: Hook) => boolean
@@ -36,12 +40,14 @@ export function HookResultsList({
   onRegenerate,
   onDone,
   isRegenerating,
+  history,
+  onRemoveFromHistory,
   onSaveHook,
   isHookSaved,
   onStartOver,
 }: HookResultsListProps) {
   return (
-    <div className="animate-fade-in space-y-8">
+    <div className="animate-fade-in space-y-5">
       {/* Job Summary */}
       <div className="animate-fade-in-up rounded-xl border border-border/40 bg-card/50 px-5 py-4">
         <p className="text-xs font-semibold tracking-wide uppercase text-muted-foreground/70">
@@ -86,70 +92,67 @@ export function HookResultsList({
 
       {/* Comparing Phase: Your Choice vs Alternative */}
       {phase === 'comparing' && keptHook && (
-        <div className="space-y-6">
-          {/* Your Choice Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <h2 className="font-display text-xl font-medium tracking-tight">
-                Your Choice
-              </h2>
-              <div className="section-divider flex-1" />
-            </div>
-            <div className="animate-fade-in-up">
-              <HookResultCard
-                hook={keptHook}
-                onSave={() => onSaveHook(keptHook)}
-                isSaved={isHookSaved(keptHook)}
-                isSelected={true}
-                isRefining={false}
-                isClickable={false}
-              />
-            </div>
-          </div>
+        <div className="space-y-4">
+          {/* History Row */}
+          {history.length > 0 && (
+            <HookHistoryRow history={history} onRemove={onRemoveFromHistory} />
+          )}
 
-          {/* Visual Divider with "vs." */}
-          <div className="flex items-center justify-center py-2">
-            <div className="flex items-center gap-4">
-              <div className="h-px w-12 bg-border" />
-              <span className="text-sm font-medium text-muted-foreground">
-                vs.
-              </span>
-              <div className="h-px w-12 bg-border" />
-            </div>
-          </div>
-
-          {/* Alternative Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <h2 className="font-display text-xl font-medium tracking-tight">
-                Alternative
-              </h2>
-              <div className="section-divider flex-1" />
-            </div>
-            {isRegenerating ? (
-              <div className="animate-fade-in-up">
-                <div className="rounded-xl border border-border/40 bg-card p-6 space-y-3">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-5/6" />
-                  <Skeleton className="h-4 w-4/5" />
-                </div>
+          {/* Side-by-Side Comparison */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* LEFT: Your Choice */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <h2 className="font-display text-lg font-medium tracking-tight">
+                  Your Choice
+                </h2>
+                <div className="section-divider flex-1" />
               </div>
-            ) : alternativeHook ? (
               <div className="animate-fade-in-up">
                 <HookResultCard
-                  hook={alternativeHook}
-                  onSave={() => onSaveHook(alternativeHook)}
-                  isSaved={isHookSaved(alternativeHook)}
-                  onClick={onSwap}
-                  isSelected={false}
+                  hook={keptHook}
+                  onSave={() => onSaveHook(keptHook)}
+                  isSaved={isHookSaved(keptHook)}
+                  isSelected={true}
                   isRefining={false}
-                  isClickable={true}
+                  isClickable={false}
                 />
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  Click to swap with your choice
-                </p>
               </div>
-            ) : null}
+            </div>
+
+            {/* RIGHT: Alternative */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <h2 className="font-display text-lg font-medium tracking-tight">
+                  Alternative
+                </h2>
+                <div className="section-divider flex-1" />
+              </div>
+              {isRegenerating ? (
+                <div className="animate-fade-in-up">
+                  <div className="rounded-xl border border-border/40 bg-card p-6 space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-4 w-4/5" />
+                  </div>
+                </div>
+              ) : alternativeHook ? (
+                <div className="animate-fade-in-up">
+                  <HookResultCard
+                    hook={alternativeHook}
+                    onSave={() => onSaveHook(alternativeHook)}
+                    isSaved={isHookSaved(alternativeHook)}
+                    onClick={onSwap}
+                    isSelected={false}
+                    isRefining={false}
+                    isClickable={true}
+                  />
+                  <p className="mt-2 text-center text-xs text-muted-foreground">
+                    Click to swap with your choice
+                  </p>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {/* Action Buttons */}

@@ -109,15 +109,10 @@
 .stagger-5 { animation-delay: 300ms; }
 .stagger-6 { animation-delay: 360ms; }
 
-/* ═══════════════════════════════════════════════════════
-   Hero section radial glow
-   ═══════════════════════════════════════════════════════ */
-
-.hero-glow {
-  background:
-    radial-gradient(ellipse 50% 80% at 15% 50%, hsl(152 72% 46% / 0.12), transparent),
-    radial-gradient(ellipse 40% 60% at 85% 30%, hsl(265 70% 66% / 0.07), transparent),
-    radial-gradient(ellipse 60% 40% at 50% 100%, hsl(40 85% 58% / 0.05), transparent);
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════

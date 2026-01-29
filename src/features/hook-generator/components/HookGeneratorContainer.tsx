@@ -16,9 +16,11 @@ export function HookGeneratorContainer() {
     initialHooks,
     keptHook,
     alternativeHook,
+    history,
     onSelectInitial,
     onSwap,
     onRegenerate,
+    onRemoveFromHistory,
     onStartOver,
     isGenerating,
     isRefining,
@@ -29,6 +31,7 @@ export function HookGeneratorContainer() {
   const { saveHook, removeHook, isHookSaved: isContentSaved, savedHooks } = useFavorites()
 
   const charCount = form.watch('jobDescription')?.length ?? 0
+  const model = form.watch('model')
 
   const handleSaveHook = (hook: Hook) => {
     if (phase === 'form') return
@@ -53,7 +56,7 @@ export function HookGeneratorContainer() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {/* Form Section */}
       {phase === 'form' && (
         <div className="animate-fade-in-up">
@@ -64,6 +67,8 @@ export function HookGeneratorContainer() {
             validationError={validationError}
             apiError={generateError}
             charCount={charCount}
+            model={model}
+            onModelChange={(newModel) => form.setValue('model', newModel)}
           />
         </div>
       )}
@@ -91,6 +96,8 @@ export function HookGeneratorContainer() {
             onRegenerate={onRegenerate}
             onDone={handleDone}
             isRegenerating={isRefining}
+            history={history}
+            onRemoveFromHistory={onRemoveFromHistory}
             onSaveHook={handleSaveHook}
             isHookSaved={isHookSaved}
             onStartOver={onStartOver}
