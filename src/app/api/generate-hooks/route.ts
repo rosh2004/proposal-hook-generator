@@ -5,6 +5,7 @@ import {
   generateHooksRequestSchema,
   HOOK_CATEGORIES,
   HOOK_CATEGORY_LABELS,
+  type AIModel,
   type GenerateHooksRequest,
   type Hook,
   type HookCategory,
@@ -68,6 +69,7 @@ RULES:
 - To the point — every word earns its place
 - Sound like a real person, not a template
 - NEVER use: "I'd love to help", "I'm excited", "I noticed your posting", "Dear", "Hi there"
+- NEVER use em dashes (—). Use commas, periods, or rewrite instead.
 - NEVER include greetings, pleasantries, sign-offs, or calls-to-action
 - First person, conversational tone
 - 1-2 sentences max
@@ -84,10 +86,15 @@ If the job description is unclear or unusual, still generate your best attempt. 
 }
 
 /**
- * Builds the user message with the job description
+ * Builds the user message with the job title and description
  */
-function buildUserMessage(jobDescription: string): string {
-  return `Here is the Upwork job posting:\n---\n${jobDescription}\n---`
+function buildUserMessage(jobTitle: string, jobDescription: string): string {
+  return `Here is the Upwork job posting:
+---
+Job Title: ${jobTitle}
+
+${jobDescription}
+---`
 }
 
 interface ClaudeHooksResponse {
@@ -105,10 +112,11 @@ interface ClaudeHooksResponse {
 async function callClaude(
   anthropic: Anthropic,
   systemPrompt: string,
-  userMessage: string
+  userMessage: string,
+  model: AIModel
 ): Promise<ClaudeHooksResponse> {
   const claudeResponse = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
+    model,
     max_tokens: 2048,
     temperature: 0.8,
     system: systemPrompt,
@@ -192,12 +200,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Auto-select 3 random categories for variety
     const selectedCategories = selectRandomCategories()
     const systemPrompt = buildSystemPrompt(selectedCategories)
-    const userMessage = buildUserMessage(validatedRequest.jobDescription)
+    const userMessage = buildUserMessage(validatedRequest.jobTitle, validatedRequest.jobDescription)
 
     let result: ClaudeHooksResponse
 
     try {
-      result = await callClaude(anthropic, systemPrompt, userMessage)
+      result = await callClaude(anthropic, systemPrompt, userMessage, validatedRequest.model)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       console.error('Anthropic API error:', errorMessage)

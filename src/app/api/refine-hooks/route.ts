@@ -7,13 +7,30 @@ import {
   type RefineHooksRequest,
 } from '@/features/hook-generator/types/hook-generator'
 
-function buildRefinementPrompt(keptHook: RefineHooksRequest['keptHook']): string {
+function buildRefinementPrompt(
+  keptHook: RefineHooksRequest['keptHook'],
+  history: RefineHooksRequest['history']
+): string {
+  let historySection = ''
+  if (history && history.length > 0) {
+    const historyList = history
+      .map((h, i) => `${i + 1}. [${HOOK_CATEGORY_LABELS[h.category]}] "${h.content}"`)
+      .join('\n')
+
+    historySection = `
+The user has previously selected these hooks (in order of selection):
+${historyList}
+
+This history shows their preferences. Generate a hook that aligns with the patterns they've been choosing - similar tone, specificity level, and approach style. Do NOT repeat these hooks.
+`
+  }
+
   return `You generate Upwork proposal opening hooks. The user has kept a hook they like and wants ONE similar alternative.
 
 Hook the user kept:
 "${keptHook.content}"
 Category: ${HOOK_CATEGORY_LABELS[keptHook.category]}
-
+${historySection}
 Generate exactly 1 NEW hook that is SIMILAR in tone, energy, and approach to the kept hook above, but with fresh wording and slight variation.
 
 The new hook should:
@@ -28,6 +45,7 @@ RULES:
 - Not overconfident. Grounded and human-friendly.
 - To the point. No filler, no greetings, no sign-offs.
 - Sound like a real person.
+- NEVER use em dashes (—). Use commas, periods, or rewrite instead.
 - 1-2 sentences max.
 
 Return ONLY valid JSON:
@@ -38,8 +56,13 @@ Return ONLY valid JSON:
 }`
 }
 
-function buildUserMessage(jobDescription: string): string {
-  return `Here is the Upwork job posting:\n---\n${jobDescription}\n---`
+function buildUserMessage(jobTitle: string, jobDescription: string): string {
+  return `Here is the Upwork job posting:
+---
+Job Title: ${jobTitle}
+
+${jobDescription}
+---`
 }
 
 interface ClaudeRefineResponse {
@@ -89,15 +112,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-    const { jobDescription, keptHook } = validatedRequest
+    const { jobTitle, jobDescription, model, keptHook, history } = validatedRequest
 
-    const systemPrompt = buildRefinementPrompt(keptHook)
-    const userMessage = buildUserMessage(jobDescription)
+    const systemPrompt = buildRefinementPrompt(keptHook, history)
+    const userMessage = buildUserMessage(jobTitle, jobDescription)
 
     let parsedResponse: ClaudeRefineResponse
     try {
       const claudeResponse = await anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
+        model,
         max_tokens: 2048,
         temperature: 0.8,
         system: systemPrompt,

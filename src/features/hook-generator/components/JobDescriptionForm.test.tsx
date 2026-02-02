@@ -3,9 +3,12 @@ import { render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import type { UseFormRegister } from 'react-hook-form'
 import { JobDescriptionForm } from '@/features/hook-generator/components/JobDescriptionForm'
+import type { AIModel } from '@/features/hook-generator/types/hook-generator'
 
 interface FormValues {
+  jobTitle: string
   jobDescription: string
+  model: AIModel
 }
 
 describe('JobDescriptionForm', () => {
@@ -23,7 +26,15 @@ describe('JobDescriptionForm', () => {
     validationError: null,
     apiError: null,
     charCount: 0,
+    model: 'claude-sonnet-4-20250514' as AIModel,
+    onModelChange: vi.fn(),
     ...overrides,
+  })
+
+  it('should render job title input', () => {
+    render(<JobDescriptionForm {...createDefaultProps()} />)
+
+    expect(screen.getByPlaceholderText(/e\.g\. senior react developer/i)).toBeInTheDocument()
   })
 
   it('should render job description textarea', () => {
@@ -111,5 +122,29 @@ describe('JobDescriptionForm', () => {
 
     expect(screen.queryByText(/context mode/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/without context/i)).not.toBeInTheDocument()
+  })
+
+  it('should display AI model selector', () => {
+    render(<JobDescriptionForm {...createDefaultProps()} />)
+
+    expect(screen.getByText(/ai model/i)).toBeInTheDocument()
+  })
+
+  it('should display token estimate based on character count', () => {
+    render(<JobDescriptionForm {...createDefaultProps({ charCount: 400 })} />)
+
+    expect(screen.getByText(/~100 tokens/i)).toBeInTheDocument()
+  })
+
+  it('should render model selector with correct default value', () => {
+    render(
+      <JobDescriptionForm
+        {...createDefaultProps({
+          model: 'claude-sonnet-4-20250514' as AIModel,
+        })}
+      />
+    )
+
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
   })
 })

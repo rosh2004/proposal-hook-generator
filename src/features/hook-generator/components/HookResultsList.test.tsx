@@ -59,6 +59,8 @@ describe('HookResultsList', () => {
     onRegenerate: vi.fn(),
     onDone: vi.fn(),
     isRegenerating: false,
+    history: [],
+    onRemoveFromHistory: vi.fn(),
     onSaveHook: vi.fn(),
     isHookSaved: () => false,
     onStartOver: vi.fn(),
@@ -157,12 +159,6 @@ describe('HookResultsList', () => {
       render(<HookResultsList {...createDefaultProps(comparingProps)} />)
 
       expect(screen.getByText('Alternative')).toBeInTheDocument()
-    })
-
-    it('should show "vs." divider', () => {
-      render(<HookResultsList {...createDefaultProps(comparingProps)} />)
-
-      expect(screen.getByText('vs.')).toBeInTheDocument()
     })
 
     it('should call onSwap when alternative card is clicked', async () => {

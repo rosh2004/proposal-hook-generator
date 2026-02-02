@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import {
   generateHooksRequestSchema,
   type Hook,
+  type AIModel,
 } from '@/features/hook-generator/types/hook-generator'
 import { useGenerateHooks } from '@/features/hook-generator/api/use-generate-hooks'
 import { useRefineHooks } from '@/features/hook-generator/api/use-refine-hooks'
@@ -10,7 +11,9 @@ import { useRefineHooks } from '@/features/hook-generator/api/use-refine-hooks'
 type FlowPhase = 'form' | 'initial' | 'comparing'
 
 interface FormValues {
+  jobTitle: string
   jobDescription: string
+  model: AIModel
 }
 
 export function useHookGenerator() {
@@ -20,10 +23,13 @@ export function useHookGenerator() {
   const [initialHooks, setInitialHooks] = useState<Hook[] | null>(null)
   const [keptHook, setKeptHook] = useState<Hook | null>(null)
   const [alternativeHook, setAlternativeHook] = useState<Hook | null>(null)
+  const [history, setHistory] = useState<Hook[]>([])
 
   const form = useForm<FormValues>({
     defaultValues: {
+      jobTitle: '',
       jobDescription: '',
+      model: 'claude-sonnet-4-20250514',
     },
   })
 
@@ -44,7 +50,9 @@ export function useHookGenerator() {
     setValidationError(null)
 
     const result = generateHooksRequestSchema.safeParse({
+      jobTitle: data.jobTitle,
       jobDescription: data.jobDescription,
+      model: data.model,
     })
 
     if (!result.success) {
@@ -59,6 +67,7 @@ export function useHookGenerator() {
     setKeptHook(null)
     setAlternativeHook(null)
     setJobSummary('')
+    setHistory([])
     refineMutation.reset()
 
     generateMutation.mutate(result.data)
@@ -73,17 +82,26 @@ export function useHookGenerator() {
       if (!selected) return
 
       setKeptHook(selected)
+      setHistory([selected])
       setPhase('comparing')
 
       // Immediately trigger refinement to get first alternative
-      const jobDesc = form.getValues('jobDescription')
+      const { jobTitle, jobDescription, model } = form.getValues()
       refineMutation.mutate(
         {
-          jobDescription: jobDesc,
+          jobTitle,
+          jobDescription,
+          model,
           keptHook: {
             category: selected.category,
             content: selected.content,
           },
+          history: [
+            {
+              category: selected.category,
+              content: selected.content,
+            },
+          ],
         },
         {
           onSuccess: (data) => {
@@ -104,16 +122,24 @@ export function useHookGenerator() {
 
     // Alternative becomes the new kept hook
     setKeptHook(alternativeHook)
+    const updatedHistory = [...history, alternativeHook]
+    setHistory(updatedHistory)
 
     // Generate new alternative based on the newly kept hook
-    const jobDesc = form.getValues('jobDescription')
+    const { jobTitle, jobDescription, model } = form.getValues()
     refineMutation.mutate(
       {
-        jobDescription: jobDesc,
+        jobTitle,
+        jobDescription,
+        model,
         keptHook: {
           category: alternativeHook.category,
           content: alternativeHook.content,
         },
+        history: updatedHistory.map((h) => ({
+          category: h.category,
+          content: h.content,
+        })),
       },
       {
         onSuccess: (data) => {
@@ -124,20 +150,26 @@ export function useHookGenerator() {
         },
       }
     )
-  }, [alternativeHook, keptHook, refineMutation, form])
+  }, [alternativeHook, keptHook, history, refineMutation, form])
 
   // User regenerates a new alternative without swapping
   const handleRegenerate = useCallback(() => {
     if (!keptHook || refineMutation.isPending) return
 
-    const jobDesc = form.getValues('jobDescription')
+    const { jobTitle, jobDescription, model } = form.getValues()
     refineMutation.mutate(
       {
-        jobDescription: jobDesc,
+        jobTitle,
+        jobDescription,
+        model,
         keptHook: {
           category: keptHook.category,
           content: keptHook.content,
         },
+        history: history.map((h) => ({
+          category: h.category,
+          content: h.content,
+        })),
       },
       {
         onSuccess: (data) => {
@@ -148,7 +180,12 @@ export function useHookGenerator() {
         },
       }
     )
-  }, [keptHook, refineMutation, form])
+  }, [keptHook, history, refineMutation, form])
+
+  // Remove a hook from history
+  const handleRemoveFromHistory = useCallback((index: number) => {
+    setHistory((prev) => prev.filter((_, i) => i !== index))
+  }, [])
 
   // Reset everything and go back to form
   const handleStartOver = useCallback(() => {
@@ -157,6 +194,7 @@ export function useHookGenerator() {
     setKeptHook(null)
     setAlternativeHook(null)
     setJobSummary('')
+    setHistory([])
     setValidationError(null)
     generateMutation.reset()
     refineMutation.reset()
@@ -175,6 +213,7 @@ export function useHookGenerator() {
     initialHooks,
     keptHook,
     alternativeHook,
+    history,
 
     // Loading and error states
     isGenerating: generateMutation.isPending,
@@ -186,6 +225,7 @@ export function useHookGenerator() {
     onSelectInitial: handleSelectInitial,
     onSwap: handleSwap,
     onRegenerate: handleRegenerate,
+    onRemoveFromHistory: handleRemoveFromHistory,
     onStartOver: handleStartOver,
   }
 }
